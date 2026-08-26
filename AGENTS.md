@@ -824,6 +824,7 @@ grep -rn "<title>\|name=\"description\"\|rel=\"canonical\"" <scope>
 grep -rn "og:\|twitter:" <scope>
 grep -rn "application/ld+json\|schema.org" <scope>
 grep -rn "<html[^>]*lang=" <scope>
+grep -rn "<h1\|data-nosnippet" <scope>                             # description a restated h1? boilerplate excluded?
 ls public/robots.txt static/robots.txt robots.txt 2>/dev/null
 find . -name "sitemap*.xml" ! -path "*/node_modules/*" 2>/dev/null
 grep -rln "lastmod" --include="sitemap*.xml" . 2>/dev/null        # sitemap freshness hints?
@@ -840,7 +841,8 @@ rendered HTML is missing values.
 | Area | What "good" looks like |
 |---|---|
 | **Title** | Unique per page, descriptive, ~50–60 chars, brand suffix. No bare domain as the home title. |
-| **Meta description** | Unique per page, ~140–160 chars, specific. Not duplicated, not missing. |
+| **Meta description** | Unique per page, ~140–160 chars, specific. Not duplicated, not missing. **Not the page's `<h1>` restated** — an engine that reads the description as a repeat of the heading discards it and writes its own. |
+| **Snippet source** | `<main>` carries at least one full sentence about the page. This is what an engine falls back to when it rejects the description, and a page whose only prose is the footer gets the footer printed as its snippet. Boilerplate that repeats sitewide (footer, nav, cookie line) wears `data-nosnippet`. |
 | **Canonical** | Absolute, self-referential, matches the served URL incl. trailing-slash convention. |
 | **Open Graph** | `og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` (+`:width`/`:height`). Image is an **absolute** URL, 1200×630. |
 | **Twitter** | `twitter:card=summary_large_image`, title, description, image. |
@@ -861,6 +863,7 @@ Present findings as a table before fixing. Suggested impact order:
 | Priority | Area | Why |
 |---|---|---|
 | **High** | Titles, meta descriptions | Drive search click-through; biggest lever. |
+| **High** | Snippet source | Decides what gets printed when the description is rejected. A landing page with no prose is the common case. |
 | **High** | Canonicals (+ origin/base config) | Prevents duplicate-content ambiguity; unlocks the sitemap. |
 | **High** | Open Graph / Twitter | Shared links render a card, not a blank box. |
 | **Medium** | Sitemap + robots.txt | Helps engines discover and crawl all pages. |
@@ -1060,6 +1063,58 @@ it belongs in the Phase 5 checklist.
 
 ---
 
+### 3.8 Snippet source (what gets printed when the description is rejected)
+
+A description is a request, not an instruction. An engine that judges it
+unhelpful — most often because it restates the `<h1>`, or is too short to say
+anything — writes its own from the page's prose. So audit two things beyond
+the tag itself.
+
+**Read the description against the `<h1>` on the same page.** If the
+description opens with the heading verbatim, it is a duplicate wearing a
+different tag. Rewrite it to say what the page *does*, and let the heading keep
+the slogan:
+
+```html
+<!-- h1: "Dig the Extended Scene. Dub Techno First." -->
+<meta name="description" content="Dig the Extended Scene. Dub Techno First. A map of scenes." /> <!-- discarded -->
+<meta name="description" content="Type an artist, see who they worked with and what labels they released on." /> <!-- kept -->
+```
+
+**Then count the prose in `<main>`.** Landing pages fail this constantly: a
+headline, a form and three stat figures is not a sentence, so the only prose in
+the document is the footer, and the footer is what gets published as the
+snippet. Strip the tags and look at what is left:
+
+```bash
+curl -s <url> | python3 -c "
+import sys, re
+h = sys.stdin.read()
+m = re.search(r'<main[^>]*>(.*?)</main>', h, re.S)
+t = re.sub(r'<[^>]+>', ' ', re.sub(r'<script.*?</script>', '', m.group(1), flags=re.S))
+t = re.sub(r'\s+', ' ', t).strip()
+print(t); print(); print('words:', len(t.split()))
+"
+```
+
+Under ~40 words with no full sentence means there is nothing to fall back to.
+Either add a sentence of real copy, or accept the description as the only
+answer and make it good.
+
+**Mark sitewide boilerplate either way.** A footer or a cookie line is the same
+text on every page, so it can never describe any one of them:
+
+```html
+<div data-nosnippet> … footer … </div>
+```
+
+Google reads `data-nosnippet` on `span`, `div` and `section` only, so put it on
+one of those rather than on `<footer>` or `<nav>`. It suppresses the text as a
+snippet source and nothing else: the content is still indexed and the links are
+still followed.
+
+---
+
 ## Phase 4 — Verify
 
 Inspect the **rendered HTML**, not just source — a missing origin/base
@@ -1071,6 +1126,14 @@ a build step, else open the served file:
 grep -E 'canonical|name="description"|og:|twitter:|ld\+json' <output>/index.html
 cat <output>/sitemap*.xml          # all URLs present?
 sips -g pixelWidth -g pixelHeight <output>/og/<file>.jpg  # 1200×630?
+```
+
+Then read the description against the `<h1>` of the same file, and check the
+key landing pages carry a sentence of prose (3.8). Both are judgement calls a
+grep cannot make: the tag being present is not the same as it being used.
+
+```bash
+grep -E '<h1|name="description"|data-nosnippet' <output>/index.html
 ```
 
 ---

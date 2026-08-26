@@ -841,7 +841,7 @@ rendered HTML is missing values.
 | Area | What "good" looks like |
 |---|---|
 | **Title** | Unique per page, descriptive, ~50–60 chars, brand suffix. No bare domain as the home title. |
-| **Meta description** | Unique per page, ~140–160 chars, specific. Not duplicated, not missing. **Not the page's `<h1>` restated** — an engine that reads the description as a repeat of the heading discards it and writes its own. |
+| **Meta description** | Unique per page, ~140–160 chars, specific. Not duplicated, not missing. **Not the page's `<h1>` restated** — an engine that reads the description as a repeat of the heading discards it and writes its own. Applies to headline-style headings; a description containing an entity-name `<h1>` is correct, see 3.8. |
 | **Snippet source** | `<main>` carries at least one full sentence about the page. This is what an engine falls back to when it rejects the description, and a page whose only prose is the footer gets the footer printed as its snippet. Boilerplate that repeats sitewide (footer, nav, cookie line) wears `data-nosnippet`. |
 | **Canonical** | Absolute, self-referential, matches the served URL incl. trailing-slash convention. |
 | **Open Graph** | `og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` (+`:width`/`:height`). Image is an **absolute** URL, 1200×630. |
@@ -1080,6 +1080,22 @@ the slogan:
 <meta name="description" content="Dig the Extended Scene. Dub Techno First. A map of scenes." /> <!-- discarded -->
 <meta name="description" content="Type an artist, see who they worked with and what labels they released on." /> <!-- kept -->
 ```
+
+**Only where the `<h1>` is a headline.** On a leaf page the heading is normally
+the thing's own name — a product, an artist, an article title — and every good
+description will contain it. Naming the entity and then saying something new is
+right, not a duplicate:
+
+```html
+<!-- h1: "DeepChord" -->
+<meta name="description" content="DeepChord on Dub Digger: 48 collaborators, 21 labels and 247 releases." /> <!-- fine -->
+```
+
+The failure is a description whose *whole content* is the heading again. So a
+name of a word or two being contained in the description is expected; a
+heading that is a sentence or a slogan, appearing at the front of the
+description, is the duplicate. Substring containment alone will flag every leaf
+page on the site, so judge it, do not grep it.
 
 **Then count the prose in `<main>`.** Landing pages fail this constantly: a
 headline, a form and three stat figures is not a sentence, so the only prose in

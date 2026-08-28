@@ -100,6 +100,7 @@ rendered HTML is missing values.
 | **Meta description** | Unique per page, ~140–160 chars, specific. Not duplicated, not missing. **Not the page's `<h1>` restated** — an engine that reads the description as a repeat of the heading discards it and writes its own. Applies to headline-style headings; a description containing an entity-name `<h1>` is correct, see 3.8. |
 | **Snippet source** | `<main>` carries at least one full sentence about the page. This is what an engine falls back to when it rejects the description, and a page whose only prose is the footer gets the footer printed as its snippet. Boilerplate that repeats sitewide (footer, nav, cookie line) wears `data-nosnippet`. |
 | **Canonical** | Absolute, self-referential, matches the served URL incl. trailing-slash convention. |
+| **Overview citation** | For a branded query, the page an AI Overview cites is the one carrying a defining sentence in `<main>`. Check the page you want cited actually contains one, opening with the product name. |
 | **Open Graph** | `og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` (+`:width`/`:height`). Image is an **absolute** URL, 1200×630. |
 | **Twitter** | `twitter:card=summary_large_image`, title, description, image. |
 | **Sitemap** | Lists all indexable URLs, each with `<lastmod>`; uses an index file if paginated. |
@@ -120,6 +121,7 @@ Present findings as a table before fixing. Suggested impact order:
 |---|---|---|
 | **High** | Titles, meta descriptions | Drive search click-through; biggest lever. |
 | **High** | Snippet source | Decides what gets printed when the description is rejected. A landing page with no prose is the common case. |
+| **Medium** | Overview citation | Decides which URL an AI Overview links. Same root cause as snippet source, and no tag can fix it. |
 | **High** | Canonicals (+ origin/base config) | Prevents duplicate-content ambiguity; unlocks the sitemap. |
 | **High** | Open Graph / Twitter | Shared links render a card, not a blank box. |
 | **Medium** | Sitemap + robots.txt | Helps engines discover and crawl all pages. |
@@ -384,6 +386,57 @@ Google reads `data-nosnippet` on `span`, `div` and `section` only, so put it on
 one of those rather than on `<footer>` or `<nav>`. It suppresses the text as a
 snippet source and nothing else: the content is still indexed and the links are
 still followed.
+
+---
+
+### 3.9 Overview citations (which URL gets linked)
+
+The sibling of 3.8, and a different failure. 3.8 is about *what text* an engine
+prints. This is about *which page* it links when it answers a question about the
+site as a whole.
+
+An AI Overview grounds its answer in retrieved passages and cites the URL each
+passage came from. It quotes rendered body text. A meta description is not a
+candidate, and neither is JSON-LD — so nothing in 3.1 or 3.5 can move this. The
+lever is prose, and only prose.
+
+**The symptom is an accurate Overview pointing at the wrong page.** Typically
+`/about` or `/info` for a branded query, because that is the only page carrying
+a sentence of the form *"X is a …"*. A home page made of a headline, a form and
+three figures cannot be cited for a definition it does not contain. It is not
+losing the comparison; it was never a candidate.
+
+**Test it by asking which page defines the thing:**
+
+```bash
+# The prose counter from 3.8, run against the page you WANT cited, then against
+# the page currently being cited. Then look for a defining sentence in each.
+curl -s <url> | grep -oiE "[^.>]*\b<product name> (is|was) an? [^.<]*\." | head
+```
+
+No match on the page you want cited is the whole diagnosis.
+
+**The fix is a defining sentence in `<main>`, opening with the name.** That is
+the shape retrieval matches for a branded "what is this" query. Two things it
+does *not* require, both of which people assume:
+
+- **It need not be above the fold.** Retrieval does not weight hero position
+  the way a designer does. A short block after the main content is enough, and
+  it leaves a deliberately spare first screen alone. That matters, because the
+  reason these pages have no prose is usually a design decision worth keeping.
+- **It need not be long.** Two or three sentences that say what the thing is and
+  who it is for will do.
+
+**Say what it buys, honestly.** It makes the page *eligible*. It does not
+guarantee the citation moves, because a dedicated About page still has more
+depth on the same subject and may keep winning. What is certain is the current
+state: a page with no prose cannot be cited for a prose answer.
+
+**Do not weaken the page currently being cited** to help another one win. That
+trades a good page for a citation. And check whether the citation is worth
+moving at all: if the site's header carries its search and navigation on every
+page, a visitor landing on `/about` is not lost, and this may be a finding to
+report rather than fix.
 
 ---
 

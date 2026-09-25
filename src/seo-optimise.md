@@ -107,8 +107,8 @@ rendered HTML is missing values.
 
 | Area | What "good" looks like |
 |---|---|
-| **Title** | Unique per page, descriptive, ~50–60 chars, brand suffix. No bare domain as the home title. |
-| **Meta description** | Unique per page, ~140–160 chars, specific. Not duplicated, not missing. **Not the page's `<h1>` restated** — an engine that reads the description as a repeat of the heading discards it and writes its own. Applies to headline-style headings; a description containing an entity-name `<h1>` is correct, see 3.8. |
+| **Title** | Unique per page, descriptive, ~50–60 chars, brand suffix. No bare domain as the home title, and no internal word nobody searches with. A leaf title carries what people type: the parent (`Record by Artist`), and the kind when two entity types can share a name. A search results page names its query. See 3.10. |
+| **Meta description** | Unique per page, specific, up to ~160 chars. Length is not the test: a short line with one real fact beats a long one padded with a tail every page shares. Not duplicated, not missing, **not the title restated**, and still true of what the page does today. See 3.10. **Not the page's `<h1>` restated** — an engine that reads the description as a repeat of the heading discards it and writes its own. Applies to headline-style headings; a description containing an entity-name `<h1>` is correct, see 3.8. |
 | **Snippet source** | `<main>` carries at least one full sentence about the page. This is what an engine falls back to when it rejects the description, and a page whose only prose is the footer gets the footer printed as its snippet. Boilerplate that repeats sitewide (footer, nav, cookie line) wears `data-nosnippet`. |
 | **Canonical** | Absolute, self-referential, matches the served URL incl. trailing-slash convention. |
 | **Overview citation** | For a branded query, the page an AI Overview cites is the one carrying a defining sentence in `<main>`. Check the page you want cited actually contains one, opening with the product name. |
@@ -131,7 +131,8 @@ Present findings as a table before fixing. Suggested impact order:
 
 | Priority | Area | Why |
 |---|---|---|
-| **High** | Titles, meta descriptions | Drive search click-through; biggest lever. |
+| **High** | Titles | A ranking factor and the click-through line. The biggest lever. |
+| **High** | Meta descriptions | Not a ranking factor. They decide the snippet and the click, but only when the engine keeps them. |
 | **High** | Snippet source | Decides what gets printed when the description is rejected. A landing page with no prose is the common case. |
 | **Medium** | Overview citation | Decides which URL an AI Overview links. Same root cause as snippet source, and no tag can fix it. |
 | **High** | Canonicals (+ origin/base config) | Prevents duplicate-content ambiguity; unlocks the sitemap. |
@@ -421,7 +422,7 @@ right, not a duplicate:
 
 ```html
 <!-- h1: "DeepChord" -->
-<meta name="description" content="DeepChord on Dub Digger: 48 collaborators, 21 labels and 247 releases." /> <!-- fine -->
+<meta name="description" content="DeepChord on Dub Digger: 247 releases, 21 labels and 48 collaborators." /> <!-- fine -->
 ```
 
 The failure is a description whose *whole content* is the heading again. So a
@@ -515,6 +516,82 @@ report rather than fix.
 
 ---
 
+### 3.10 Templated titles and descriptions (data-driven pages)
+
+The pages that matter most by count are usually built from one template: a
+product, an artist, a record, a place. Each template is one string that
+renders thousands of times, so review it the way you review code. Read the
+logic, render real rows through it, and check the edge cases.
+
+**Know which tag does what before adding to either.** The title is a ranking
+factor. The description is not, and Google has said so for years: it only
+decides the snippet and the click, and only when the engine decides to keep
+it. So a figure, a feature or a keyword in a description buys no rank. Put it
+there only if it tells a searcher something the title does not.
+
+**A description that restates the title gets thrown away, like one that
+restates the `<h1>` (3.8).** `King Tubby, Artist page on Brand` repeats the
+title word for word, and across 200,000 pages it is also near-duplicate
+boilerplate. The engine drops it and writes its own snippet from whatever the
+page has. Keep one fact the title cannot hold:
+
+| Page kind | The fact to keep | Example |
+|---|---|---|
+| Hub (artist, label, category) | What is behind it, in counts | `Echocord on Brand: 79 artists and 246 releases.` |
+| Leaf item (record, product) | What the object itself says: who, where, when | `C.C.C.D, release by Sweet Exorcist, released on Warp Records in 1991.` |
+
+**Cut the tail every page shares.** `…, from the Discogs credit dumps.` was
+on every page, so it told nobody anything and made every description longer.
+A part that stays the same across the whole template is a candidate to cut
+before anything else is.
+
+**Order facts the way the page orders them.** If the tabs run Releases,
+Labels, Collaborators, the counts do too. When the page's tabs change, the
+description's order is one of the places that goes stale.
+
+**Do not make the snippet about what is missing.** A fallback like `X is in
+this database, but no credits are recorded for it.` puts the page's weakest
+fact in the one line a searcher reads, often on pages that do hold other
+things. Say what is there, or just the name and the brand. Honest absence
+belongs on the page itself.
+
+**Build the sentence from parts, not by concatenation.** Fields that can be
+missing make a template read wrong in ways that only show up in the output.
+`C.C.C.D by Sweet Exorcist, 1991 on Brand: 6 credits` reads as though the
+record came out on Brand. Give each fragment its own preposition, drop it
+whole when its field is empty, then join:
+
+```ts
+const released = [label && `on ${label}`, year && `in ${year}`].filter(Boolean).join(" ");
+const description = [title, by && `release by ${by}`, released && `released ${released}`]
+  .filter(Boolean).join(", ").concat(".");
+```
+
+**Leaf titles: add what people type, and what tells two pages apart.**
+
+- **The parent.** Search for a record and people type the artist and the title
+  together. Many item names are generic on their own ("Untitled", "EP",
+  "Remixes"), so `Title by Artist — Brand`. Use the first name only when there
+  can be several: a title is a name, not a credit line.
+- **The kind, when types can collide.** When an artist, a label and a record
+  can all be called "Chain Reaction", `Chain Reaction — Brand` is the same
+  title on different pages. `Chain Reaction (label) — Brand`, in the same
+  wording the page itself uses for the kind.
+- **A search results page names its query**: `Search for “pole” — Brand`.
+  Even when `robots.txt` blocks these pages, the title is what a browser tab and
+  its history show, and the home title on every query page makes them all look
+  the same.
+- **The home title uses the site's own words.** An internal word ("index",
+  "platform", "hub") that neither the site nor a searcher uses is a wasted slot.
+  Take the phrase the site already uses to describe itself.
+
+**Check descriptions against what the page does now, not what it did when
+they were written.** A description that says "ranked by X" after the list
+started opening in another order is a false claim in the snippet. It passes
+every grep and only shows up when someone reads it next to the page.
+
+---
+
 ## Phase 4 — Verify
 
 Inspect the **rendered HTML**, not just source — a missing origin/base
@@ -526,6 +603,17 @@ a build step, else open the served file:
 grep -E 'canonical|name="description"|og:|twitter:|ld\+json' <output>/index.html
 cat <output>/sitemap*.xml          # all URLs present?
 sips -g pixelWidth -g pixelHeight <output>/og/<file>.jpg  # 1200×630?
+```
+
+For templated pages (3.10), render real rows through the template, edge
+cases included: a missing field, a zero count, a name two entity types share.
+Print the pair side by side and read them as a searcher would:
+
+```bash
+for u in / "/?q=test" /artist/1 /label/1 /release/1 /release/<one-with-no-year>; do
+  echo "== $u"
+  curl -s "localhost:4321$u" | grep -oE '<title>[^<]*</title>|name="description" content="[^"]*"'
+done
 ```
 
 Then read the description against the `<h1>` of the same file, and check the
@@ -570,7 +658,21 @@ Output a status table (area | status | notes), then the steps that live
 
 - **Voice for prose:** titles and descriptions are published copy. Read the
   page before writing its description; keep the author's voice; make it
-  specific to that page; avoid em-dashes.
+  specific to that page; avoid em-dashes in the description. The separator
+  between a title and its brand (`Page — Brand`, `Page | Brand`) is title
+  convention, not prose, and a rule against dashes in copy does not apply to it.
+  Where the page already has a lead sentence the author wrote, start from it:
+  it is their voice, and it is already true.
+- **How to present a review:** one table per page kind, with the logic in
+  words, a real rendered example, and the proposal, then say which changes are
+  fixes (wrong, stale, ungrammatical) and which are judgement calls. When the
+  author sends replacement copy, apply it word for word and fix only typos.
+- **A changed string has other copies.** Descriptions and titles get quoted in
+  project docs, code comments and style guides. Grep the old string across the
+  repo after changing it, and update what describes it.
+- **Report what you notice on the way.** Reading every page's copy turns up
+  prose problems outside the tags (a claim the site has since dropped on one
+  page but not another). Flag them as out of scope and let the author decide.
 - **One head, many values:** centralise in the shared layout/partial and
   vary by per-page value. Only fall back to per-file `<head>` edits when
   there is genuinely no shared template.
